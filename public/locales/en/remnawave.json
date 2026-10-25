@@ -938,6 +938,7 @@
     "feature": {
       "create-a-new-config-profile-by-entering-a-name-below": "Create a new config profile by entering a name below.",
       "you-can-customize-xray-config-after-creation": "You can customize the Xray config after creation.",
+      "you-can-customize-amneziawg-config-after-creation": "You can customize the AmneziaWG config (interfaces, subnet, obfuscation) after creation.",
       "profile-name": "Profile name",
       "enter-profile-name": "Enter profile name"
     }

@@ -1,7 +1,10 @@
-import { Stack, TextInput, Group, Button, Text } from '@mantine/core'
+import { Stack, TextInput, Group, Button, Text, SegmentedControl } from '@mantine/core'
 import { useField } from '@mantine/form'
-import { CreateConfigProfileCommand } from '@remnawave/backend-contract'
+import { CORE_TYPE, CreateConfigProfileCommand, TCoreType } from '@remnawave/backend-contract'
+import { encode } from '@stablelib/base64'
+import { generateKeyPair } from '@stablelib/x25519'
 import { t } from 'i18next'
+import { useState } from 'react'
 import { generatePath, NavigateFunction } from 'react-router'
 
 import { queryClient } from '@shared/api'
@@ -53,8 +56,54 @@ const generateDefaultConfig = () => {
     }
 }
 
+const randomInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min
+
+const generateDefaultAwgConfig = () => {
+    const randomNumber = Math.floor(Math.random() * 999999) + 1
+    const headers = new Set<number>()
+
+    while (headers.size < 4) {
+        headers.add(randomInt(5, 2_147_483_647))
+    }
+
+    const [h1, h2, h3, h4] = [...headers].map(String)
+    const s1 = randomInt(15, 150)
+    let s2 = randomInt(15, 150)
+
+    // S1 + 56 must not be equal to S2, otherwise handshake packets become distinguishable
+    if (s1 + 56 === s2) s2 += 1
+
+    return {
+        interfaces: [
+            {
+                tag: `AmneziaWG_${randomNumber}`,
+                listenPort: randomInt(40_000, 60_000),
+                privateKey: encode(generateKeyPair().secretKey),
+                address: `10.${randomInt(1, 254)}.0.1/16`,
+                mtu: 1280,
+                clientDns: ['1.1.1.1', '1.0.0.1'],
+                clientAllowedIps: ['0.0.0.0/0', '::/0'],
+                persistentKeepalive: 25,
+                obfuscation: {
+                    jc: randomInt(3, 6),
+                    jmin: 40,
+                    jmax: 70,
+                    s1,
+                    s2,
+                    h1,
+                    h2,
+                    h3,
+                    h4
+                }
+            }
+        ]
+    }
+}
+
 export const CreateConfigProfileContent = (props: IProps) => {
     const { onClose, navigate } = props
+
+    const [coreType, setCoreType] = useState<TCoreType>(CORE_TYPE.XRAY)
 
     const handleUpdate = async () => {
         await queryClient.refetchQueries({
@@ -67,7 +116,8 @@ export const CreateConfigProfileContent = (props: IProps) => {
         validateOnChange: true,
         validate: (value) => {
             const result = CreateConfigProfileCommand.RequestBodySchema.omit({
-                config: true
+                config: true,
+                coreType: true
             }).safeParse({ name: value })
             return result.success ? null : result.error.issues[0]?.message
         }
@@ -94,7 +144,11 @@ export const CreateConfigProfileContent = (props: IProps) => {
                 createConfigProfile({
                     variables: {
                         name: nameField.getValue(),
-                        config: generateDefaultConfig()
+                        coreType,
+                        config:
+                            coreType === CORE_TYPE.AMNEZIAWG
+                                ? generateDefaultAwgConfig()
+                                : generateDefaultConfig()
                     }
                 })
             }}
@@ -106,10 +160,23 @@ export const CreateConfigProfileContent = (props: IProps) => {
                     )}
                     <br />
 
-                    {t(
-                        'config-profiles-header-action-buttons.feature.you-can-customize-xray-config-after-creation'
-                    )}
+                    {coreType === CORE_TYPE.AMNEZIAWG
+                        ? t(
+                              'config-profiles-header-action-buttons.feature.you-can-customize-amneziawg-config-after-creation'
+                          )
+                        : t(
+                              'config-profiles-header-action-buttons.feature.you-can-customize-xray-config-after-creation'
+                          )}
                 </Text>
+                <SegmentedControl
+                    data={[
+                        { label: 'Xray', value: CORE_TYPE.XRAY },
+                        { label: 'AmneziaWG', value: CORE_TYPE.AMNEZIAWG }
+                    ]}
+                    fullWidth
+                    onChange={(value) => setCoreType(value as TCoreType)}
+                    value={coreType}
+                />
                 <TextInput
                     data-autofocus
                     label={t('config-profiles-header-action-buttons.feature.profile-name')}

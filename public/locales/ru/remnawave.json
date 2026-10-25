@@ -938,6 +938,7 @@
     "feature": {
       "create-a-new-config-profile-by-entering-a-name-below": "Введите название ниже, чтобы создать новый профиль.",
       "you-can-customize-xray-config-after-creation": "Настроить конфиг Xray можно после создания.",
+      "you-can-customize-amneziawg-config-after-creation": "Настроить конфиг AmneziaWG (интерфейсы, подсеть, обфускацию) можно после создания.",
       "profile-name": "Название профиля",
       "enter-profile-name": "Введите название профиля"
     }

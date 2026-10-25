@@ -27,6 +27,9 @@ export const CopyDockerComposeWidget = ({ port }: IProps) => {
     restart: always
     cap_add:
       - NET_ADMIN
+    # Uncomment for AmneziaWG (also enable net.ipv4.ip_forward=1 on the host):
+    # devices:
+    #   - /dev/net/tun:/dev/net/tun
     ulimits:
       nofile:
         soft: 1048576

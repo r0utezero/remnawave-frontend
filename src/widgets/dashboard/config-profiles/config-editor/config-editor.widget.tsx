@@ -2,10 +2,14 @@ import type { editor } from 'monaco-editor'
 
 import { ConfigEditorActionsFeature } from '@features/dashboard/config-profiles/config-editor-actions'
 import { ConfigValidationFeature } from '@features/dashboard/config-profiles/config-validation'
-import { MonacoSetupFeature } from '@features/dashboard/config-profiles/monaco-setup'
+import {
+    MonacoSetupAwgConfigFeature,
+    MonacoSetupFeature
+} from '@features/dashboard/config-profiles/monaco-setup'
 import { Box, Button, Code, Group, Loader, Paper } from '@mantine/core'
 import { modals } from '@mantine/modals'
 import { useMonaco } from '@monaco-editor/react'
+import { CORE_TYPE } from '@remnawave/backend-contract'
 import clsx from 'clsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -26,7 +30,12 @@ export function ConfigEditorWidget(props: IProps) {
     const { t, i18n } = useTranslation()
     const monaco = useMonaco()
 
-    const { configProfile, isWasmCrashed, isWasmRestarting, onRestartWasm, snippets } = props
+    const { configProfile, onRestartWasm, snippets } = props
+
+    const isAwg = configProfile.coreType === CORE_TYPE.AMNEZIAWG
+    // AmneziaWG configs are validated with zod, the Xray WASM state does not matter for them
+    const isWasmCrashed = !isAwg && props.isWasmCrashed
+    const isWasmRestarting = !isAwg && props.isWasmRestarting
 
     const [result, setResult] = useState('')
     const [isConfigValid, setIsConfigValid] = useState(true)
@@ -46,8 +55,13 @@ export function ConfigEditorWidget(props: IProps) {
     useEffect(() => {
         if (!monaco) return
 
+        if (isAwg) {
+            MonacoSetupAwgConfigFeature.setup()
+            return
+        }
+
         MonacoSetupFeature.setup(i18n.language, snippets.snippets)
-    }, [i18n.language, snippets, monaco])
+    }, [i18n.language, snippets, monaco, isAwg])
 
     const blocker = useBlocker(
         ({ currentLocation, nextLocation }) =>
@@ -56,9 +70,18 @@ export function ConfigEditorWidget(props: IProps) {
 
     const snippetMap = new Map(snippets.snippets.map((s) => [s.name, s.snippet]))
 
+    const validate = () => {
+        if (isAwg) {
+            ConfigValidationFeature.validateAwg(editorRef, setResult, setIsConfigValid)
+            return
+        }
+
+        ConfigValidationFeature.validate(editorRef, setResult, setIsConfigValid, snippetMap)
+    }
+
     useEffect(() => {
         if (wasWasmRestarting.current && !isWasmRestarting && !isWasmCrashed && editorRef.current) {
-            ConfigValidationFeature.validate(editorRef, setResult, setIsConfigValid, snippetMap)
+            validate()
         }
         wasWasmRestarting.current = isWasmRestarting
     }, [isWasmRestarting, isWasmCrashed])
@@ -176,12 +199,7 @@ export function ConfigEditorWidget(props: IProps) {
                     loading={<LoaderModalShared mih="100%" />}
                     onChange={() => {
                         if (!isWasmCrashed && !isWasmRestarting) {
-                            ConfigValidationFeature.validate(
-                                editorRef,
-                                setResult,
-                                setIsConfigValid,
-                                snippetMap
-                            )
+                            validate()
                         }
 
                         checkForChanges()
@@ -191,17 +209,12 @@ export function ConfigEditorWidget(props: IProps) {
 
                         editor.getAction('editor.foldLevel7')?.run()
 
-                        ConfigValidationFeature.validate(
-                            editorRef,
-                            setResult,
-                            setIsConfigValid,
-                            snippetMap
-                        )
+                        validate()
                     }}
                     options={{
                         stickyScroll: { enabled: false }
                     }}
-                    path="xray-config://*"
+                    path={isAwg ? 'awg-config://*' : 'xray-config://*'}
                     value={JSON.stringify(configProfile.config, null, 2)}
                 />
             </Paper>

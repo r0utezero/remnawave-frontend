@@ -1,6 +1,6 @@
 import type { editor } from 'monaco-editor'
 
-import { GetSnippetsCommand } from '@remnawave/backend-contract'
+import { AwgProfileConfigSchema, GetSnippetsCommand } from '@remnawave/backend-contract'
 import consola from 'consola/browser'
 import dayjs from 'dayjs'
 import { RefObject } from 'react'
@@ -66,6 +66,50 @@ const replaceSnippetsInArray = (array: any[], snippetsMap: Map<string, unknown>)
 }
 
 export const ConfigValidationFeature = {
+    validateAwg: (
+        editorRef: RefObject<editor.IStandaloneCodeEditor | null>,
+        setResult: (message: string) => void,
+        setIsConfigValid: (isValid: boolean) => void
+    ) => {
+        if (!editorRef.current) return
+
+        let parsed: unknown
+        try {
+            parsed = JSON.parse(editorRef.current.getValue())
+        } catch {
+            setResult(`${dayjs().format('HH:mm:ss')} | Invalid JSON.`)
+            setIsConfigValid(false)
+            return
+        }
+
+        const result = AwgProfileConfigSchema.safeParse(parsed)
+
+        if (!result.success) {
+            const issue = result.error.issues[0]
+            setResult(
+                `${dayjs().format('HH:mm:ss')} | ${issue?.path.join('.') || 'config'}: ${issue?.message}`
+            )
+            setIsConfigValid(false)
+            return
+        }
+
+        const tags = new Set<string>()
+        const ports = new Set<number>()
+        for (const iface of result.data.interfaces) {
+            if (tags.has(iface.tag) || ports.has(iface.listenPort)) {
+                setResult(
+                    `${dayjs().format('HH:mm:ss')} | Duplicate tag or listenPort: ${iface.tag}`
+                )
+                setIsConfigValid(false)
+                return
+            }
+            tags.add(iface.tag)
+            ports.add(iface.listenPort)
+        }
+
+        setResult(`${dayjs().format('HH:mm:ss')} | AmneziaWG config is valid.`)
+        setIsConfigValid(true)
+    },
     validate: (
         editorRef: RefObject<editor.IStandaloneCodeEditor | null>,
 

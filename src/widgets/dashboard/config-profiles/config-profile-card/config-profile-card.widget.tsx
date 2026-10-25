@@ -1,11 +1,11 @@
 import { Badge, Box, CopyButton, Divider, Group, Loader, Menu, Text, Tooltip } from '@mantine/core'
 import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
-import { GetConfigProfilesCommand } from '@remnawave/backend-contract'
+import { CORE_TYPE, GetConfigProfilesCommand } from '@remnawave/backend-contract'
 import { githubDarkTheme, JsonEditor } from 'json-edit-react'
 import { useTranslation } from 'react-i18next'
 import { PiCheck, PiCopy, PiCpu, PiPencil, PiTag, PiTrashDuotone } from 'react-icons/pi'
-import { TbCheck, TbCpu2, TbDownload, TbEye, TbTags } from 'react-icons/tb'
+import { TbCheck, TbCpu2, TbDownload, TbEye, TbShieldLock, TbTags } from 'react-icons/tb'
 import { generatePath, useNavigate } from 'react-router'
 
 import { showModal } from '@shared/_modals/show-modal'
@@ -146,7 +146,11 @@ export function ConfigProfileCardWidget(props: IProps) {
             <EntityCardShared.Root isActive={isActive} onClick={handleEditConfigProfile}>
                 <EntityCardShared.Header>
                     <EntityCardShared.Icon highlight={isActive}>
-                        <XrayLogo size={22} />
+                        {configProfile.coreType === CORE_TYPE.AMNEZIAWG ? (
+                            <TbShieldLock size={22} />
+                        ) : (
+                            <XrayLogo size={22} />
+                        )}
                     </EntityCardShared.Icon>
                     <EntityCardShared.Content
                         tags={configProfile.tags}
@@ -174,6 +178,12 @@ export function ConfigProfileCardWidget(props: IProps) {
                                         })}
                                     </Badge>
                                 </Tooltip>
+
+                                {configProfile.coreType === CORE_TYPE.AMNEZIAWG && (
+                                    <Badge color="violet" size="lg" variant="soft">
+                                        AmneziaWG
+                                    </Badge>
+                                )}
 
                                 <Tooltip label={t('config-profiles-grid.widget.nodes')}>
                                     <Badge

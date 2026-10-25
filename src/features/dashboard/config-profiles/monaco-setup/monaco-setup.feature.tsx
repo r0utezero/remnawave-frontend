@@ -1,4 +1,5 @@
 import {
+    AwgProfileConfigSchema,
     GetSharedListsCommand,
     GetSnippetsCommand,
     HostMapperSchema,
@@ -454,6 +455,29 @@ export const MonacoSetupResponseRulesFeature = {
             )
         } catch (error) {
             consola.error('Failed to load JSON schema:', error)
+        }
+    }
+}
+
+export const MonacoSetupAwgConfigFeature = {
+    setup: () => {
+        try {
+            const schema = AwgProfileConfigSchema.toJSONSchema({ target: 'draft-07' })
+
+            registerJsonSchema(
+                {
+                    fileMatch: ['awg-config://*'],
+                    schema,
+                    uri: 'https://awg-config-schema.json'
+                },
+                {
+                    comments: 'error',
+                    schemaValidation: 'error',
+                    trailingCommas: 'error'
+                }
+            )
+        } catch (error) {
+            consola.error('Failed to load AmneziaWG JSON schema:', error)
         }
     }
 }
